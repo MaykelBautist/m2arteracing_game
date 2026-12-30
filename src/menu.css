@@ -59,3 +59,4 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
 .speedo span { font-size: 11px; }
 body.in-menu .speedo { display: none; }
 @media (max-width: 360px) { .hud-btn { width: 64px; height: 64px; } .hud-group { gap: 6px; } }
+.home:not(.is-visible) { display: none; }

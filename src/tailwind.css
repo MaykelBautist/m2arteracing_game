@@ -1,0 +1,60 @@
+@import "tailwindcss";
+
+@theme {
+  /* Colores de la marca */
+  --color-light-primary: #93000b;
+  --color-light-primary-container: #b91c1c;
+  --color-light-secondary-container: #ffefd2;
+  --color-light-on-secondary-container: #3e2e00;
+  --color-light-surface: #f8f7f4;
+  --color-light-surface-container: #ece9e2;
+  --color-light-on-surface: #1a1917;
+  --color-light-on-surface-variant: #57534e;
+  --color-light-outline-variant: #d6d3cd;
+
+  /* Fuentes */
+  --font-display: "Cormorant Garamond", serif;
+  --font-body: "Lato", sans-serif;
+  --font-mono: "Spline Sans Mono", monospace;
+
+  /* Tamaños de texto */
+  --text-display-lg: 64px;
+  --text-display-lg--line-height: 68px;
+  --text-display-lg--letter-spacing: -1.5px;
+  --text-display-lg--font-weight: 600;
+
+  --text-display-md-mobile: 28px;
+  --text-display-md-mobile--line-height: 34px;
+  --text-display-md-mobile--font-weight: 600;
+
+  --text-headline-lg-mobile: 24px;
+  --text-headline-lg-mobile--line-height: 30px;
+  --text-headline-lg-mobile--font-weight: 600;
+
+  --text-title-lg: 20px;
+  --text-title-lg--line-height: 28px;
+  --text-title-lg--font-weight: 700;
+
+  --text-title-md: 16px;
+  --text-title-md--line-height: 24px;
+  --text-title-md--font-weight: 700;
+
+  --text-body-lg: 18px;
+  --text-body-lg--line-height: 28px;
+
+  --text-body-sm: 13px;
+  --text-body-sm--line-height: 20px;
+
+  --text-label-lg: 14px;
+  --text-label-lg--line-height: 20px;
+  --text-label-lg--font-weight: 700;
+
+  --text-label-sm: 12px;
+  --text-label-sm--line-height: 16px;
+  --text-label-sm--font-weight: 500;
+
+  /* Bordes redondeados */
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+}

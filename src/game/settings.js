@@ -1,12 +1,12 @@
 // src/game/settings.js — ventana de configuración (se guarda en localStorage)
 const KEY = 'm2_rally_settings';
-const DEFAULTS = { quality: 1, fps: 60, crowd: 1, difficulty: 'normal', steer: 1, color: 0xeab308 };
+const DEFAULTS = { quality: 1, fps: 60, crowd: 1, difficulty: 'normal', steer: 1, color: 0xdc2626 };
 
 const FIELDS = [
   ['quality', 'Gráficos', [[0.75, 'Bajos'], [1, 'Medios'], [1.5, 'Altos']]],
   ['fps', 'Fluidez', [[30, 'Ahorro (30)'], [60, '60 FPS']]],
   ['crowd', 'Público', [[0, 'No'], [1, 'Sí']]],
-  ['difficulty', 'Dificultad', [['facil', 'Fácil'], ['normal', 'Normal'], ['dificil', 'Difícil']]],
+  ['difficulty', 'Dificultad', [['normal', 'Normal'], ['dificil', 'Difícil']]],
   ['steer', 'Volante', [[0.8, 'Suave'], [1, 'Normal'], [1.25, 'Rápido']]],
   ['color', 'Color del coche', [[0xeab308, 'Amarillo'], [0xdc2626, 'Rojo'], [0x2563eb, 'Azul'], [0xf4f4f5, 'Blanco']]],
 ];

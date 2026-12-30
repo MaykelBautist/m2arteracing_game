@@ -1,15 +1,13 @@
+import './tailwind.css';
 import './style.css';
 import './menu.css';
 import { initGame } from './game/scene.js';
+import { createHome } from './home.js';
 
 const STORAGE_KEY = 'm2_rally_best_time';
-const TARGET_TIME = 23.40;
+const TARGET_TIME = 23.4;
 const COUPON = 'RALLY10';
 const STORE_URL = 'https://m2arteracing.com/#catalogo';
-
-// Guarde sus imágenes en la carpeta public/ con estos nombres
-const LOGO = '/logo.png';
-const PHOTO = '/foto.jpg';
 
 let bestTime = Number(localStorage.getItem(STORAGE_KEY)) || null;
 let state = 'menu'; // menu | playing | paused | finished
@@ -44,20 +42,7 @@ add('hud-controls', `
 `);
 add('', '<button class="pause-btn" data-action="pause" type="button" aria-label="Pausa">❚❚</button>');
 
-const menu = add('game-overlay', `
-  <div class="game-card">
-    <img class="brand-logo" src="${LOGO}" alt="Logo de M2 Arte Racing">
-    <h1 class="game-title">M2 Arte Racing</h1>
-    <img class="brand-photo" src="${PHOTO}" alt="Foto de M2 Arte Racing">
-    <p class="game-desc">Rally de 1400 m. Baje de <strong>${TARGET_TIME} s</strong> y gane <strong>10% de descuento</strong>.</p>
-    <p class="game-best" id="menu-best"></p>
-    <div class="game-actions">
-      ${button('start', 'Iniciar juego', true)}
-      ${button('settings', 'Configuración')}
-      <a class="game-link" href="${STORE_URL}" target="_blank" rel="noopener noreferrer">Ver catálogo</a>
-    </div>
-  </div>
-`);
+const menu = createHome(STORE_URL);
 const pause = add('game-overlay', `
   <div class="game-card">
     <h2 class="game-title">Juego en pausa</h2>
@@ -82,9 +67,6 @@ const finish = add('game-overlay', `
   </div>
 `);
 
-// Si falta una imagen, se oculta en vez de salir rota
-menu.querySelectorAll('img').forEach((img) => img.addEventListener('error', () => img.remove()));
-
 const $ = (id) => document.getElementById(id);
 
 function show(next) {
@@ -96,7 +78,7 @@ function show(next) {
   document.body.classList.toggle('playing', next === 'playing');
   const best = bestTime ? `${bestTime.toFixed(2)} s` : '--';
   $('hud-best').textContent = `🏆 ${best}`;
-  $('menu-best').textContent = `Su mejor tiempo: ${best}`;
+  $('menu-best').textContent = best;
 }
 
 const game = initGame(document.getElementById('game-container'), {
