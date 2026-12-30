@@ -1,0 +1,46 @@
+.game-card { max-height: calc(100dvh - 32px); overflow-y: auto; box-sizing: border-box; }
+.brand-logo { display: block; max-width: 150px; max-height: 90px; margin: 0 auto 10px; }
+.brand-photo { display: block; width: 100%; height: 140px; object-fit: cover; border-radius: 12px; margin-bottom: 12px; }
+button.game-link { width: 100%; background: none; cursor: pointer; font-family: inherit; }
+.pause-btn { position: fixed; top: 112px; right: 16px; width: 44px; height: 44px; border-radius: 12px; border: 1px solid #fff3; background: #18181bd9; color: #fff; z-index: 12; cursor: pointer; display: none; }
+body.playing .pause-btn { display: block; }
+body.in-menu .hud-top, body.in-menu .hud-controls, body.in-menu .pace-note { display: none; }
+body:not(.playing):not(.in-menu) .cfg-open, body.in-menu .cfg-open { display: none; }
+
+/* ===== Colores de M2 Arte Racing ===== */
+:root {
+  --m2-rojo: #93000b;
+  --m2-dorado: #775a00;
+  --m2-azul: #00497f;
+  --m2-fondo: #f9f7f2ae;
+  --m2-texto: #1c1b1a;
+}
+
+/* Tarjetas de inicio, pausa y meta */
+.game-overlay { background: rgba(0, 30, 54, 0.65); }
+.game-card { background: var(--m2-fondo); color: var(--m2-texto); border: 0; border-top: 6px solid var(--m2-rojo); }
+.game-title { color: var(--m2-rojo); }
+.game-desc { color: #45433f; }
+.game-best { color: var(--m2-dorado); }
+.game-btn { background: var(--m2-rojo); color: #fff; }
+.game-link { border: 2px solid var(--m2-azul); color: var(--m2-azul); }
+.game-reward { background: #775a0018; }
+.game-coupon { border: 2px dashed var(--m2-dorado); background: var(--m2-dorado); color: #fff; }
+
+/* Ventana de configuración */
+body .cfg { background: rgba(0, 30, 54, 0.75); }
+body .cfg-card { background: var(--m2-fondo); color: var(--m2-texto); border: 0; border-top: 6px solid var(--m2-rojo); }
+body .cfg legend { color: var(--m2-dorado); font-weight: 700; }
+body .cfg-row button { border: 2px solid var(--m2-azul); color: var(--m2-azul); }
+body .cfg-row button[aria-pressed='true'] { background: var(--m2-azul); color: #fff; }
+body .cfg-row button[data-close] { background: var(--m2-rojo); border-color: var(--m2-rojo); color: #fff; }
+
+/* Controles y marcadores durante la carrera */
+.hud-pill { background: var(--m2-azul); }
+.hud-btn, .pause-btn, body .cfg-open { background: rgba(0, 73, 127, 0.88); }
+.hud-btn:active { background: var(--m2-rojo); color: #fff; }
+.countdown { color: #fff; text-shadow: 0 6px 0 var(--m2-rojo); }
+.pace-note[data-severity='fast'] { border-color: #fff; background: var(--m2-azul); }
+.pace-note[data-severity='medium'] { border-color: #fff; background: var(--m2-dorado); }
+.pace-note[data-severity='hard'] { border-color: #fff; background: var(--m2-rojo); }
+.game-card button:focus-visible, .game-card a:focus-visible { outline: 3px solid var(--m2-dorado); outline-offset: 2px; }
