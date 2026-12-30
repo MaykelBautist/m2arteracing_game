@@ -12,7 +12,7 @@ body:not(.playing):not(.in-menu) .cfg-open, body.in-menu .cfg-open { display: no
   --m2-rojo: #93000b;
   --m2-dorado: #775a00;
   --m2-azul: #00497f;
-  --m2-fondo: #f9f7f2ae;
+  --m2-fondo: #f9f7f2;
   --m2-texto: #1c1b1a;
 }
 
@@ -44,3 +44,18 @@ body .cfg-row button[data-close] { background: var(--m2-rojo); border-color: var
 .pace-note[data-severity='medium'] { border-color: #fff; background: var(--m2-dorado); }
 .pace-note[data-severity='hard'] { border-color: #fff; background: var(--m2-rojo); }
 .game-card button:focus-visible, .game-card a:focus-visible { outline: 3px solid var(--m2-dorado); outline-offset: 2px; }
+
+/* ===== Controles para celular ===== */
+body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.hud-controls { bottom: max(16px, env(safe-area-inset-bottom)); }
+.hud-btn { width: 74px; height: 74px; border-radius: 50%; border: 2px solid #ffffff80; font-size: 20px; touch-action: none; }
+.hud-btn[data-control='gas'], .hud-btn[data-control='brake'] { font-size: 14px; }
+.hud-btn[data-control='gas'] { background: var(--m2-rojo); }
+.hud-btn.is-down { transform: scale(0.92); background: var(--m2-dorado); color: #fff; }
+
+/* Velocímetro */
+.speedo { position: fixed; left: 50%; bottom: calc(104px + env(safe-area-inset-bottom)); transform: translateX(-50%); min-width: 96px; padding: 6px 16px; border-radius: 14px; border-bottom: 4px solid var(--m2-rojo); background: #00325ae6; color: #fff; text-align: center; font-family: system-ui, sans-serif; pointer-events: none; z-index: 10; }
+.speedo strong { display: block; font-size: 30px; line-height: 1; font-variant-numeric: tabular-nums; }
+.speedo span { font-size: 11px; }
+body.in-menu .speedo { display: none; }
+@media (max-width: 360px) { .hud-btn { width: 64px; height: 64px; } .hud-group { gap: 6px; } }

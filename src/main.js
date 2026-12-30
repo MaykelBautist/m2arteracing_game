@@ -3,7 +3,7 @@ import './menu.css';
 import { initGame } from './game/scene.js';
 
 const STORAGE_KEY = 'm2_rally_best_time';
-const TARGET_TIME = 22.83;
+const TARGET_TIME = 23.40;
 const COUPON = 'RALLY10';
 const STORE_URL = 'https://m2arteracing.com/#catalogo';
 
@@ -30,11 +30,12 @@ add('hud-top', `
   <div class="hud-pill" id="hud-dist">1400 m</div>
 `);
 const paceNote = add('pace-note');
+const speedo = add('speedo', '<strong>0</strong><span>km/h</span>');
 const countdown = add('countdown');
 add('hud-controls', `
   <div class="hud-group">
-    <button class="hud-btn" data-control="left" type="button">◀</button>
-    <button class="hud-btn" data-control="right" type="button">▶</button>
+    <button class="hud-btn" data-control="left" type="button" aria-label="Izquierda">◀\uFE0E</button>
+    <button class="hud-btn" data-control="right" type="button" aria-label="Derecha">▶\uFE0E</button>
   </div>
   <div class="hud-group">
     <button class="hud-btn" data-control="brake" type="button">FRENO</button>
@@ -107,8 +108,13 @@ const game = initGame(document.getElementById('game-container'), {
     paceNote.textContent = note.text;
     paceNote.dataset.severity = note.severity;
   },
-  onHudUpdate({ time, distanceLeft }) {
-    $('hud-time').textContent = `⏱ ${time.toFixed(2)} s`;
+  onHudUpdate({ speedKmh, time, distanceLeft }) {
+    speedo.firstElementChild.textContent = speedKmh;
+    // Diferencia contra su mejor tiempo
+    const progress = 1 - distanceLeft / 1400;
+    const diff = bestTime && progress > 0.05 ? time - bestTime * progress : null;
+    const delta = diff === null ? '' : ` (${diff > 0 ? '+' : ''}${diff.toFixed(1)} s)`;
+    $('hud-time').textContent = `⏱ ${time.toFixed(2)} s${delta}`;
     $('hud-dist').textContent = `${distanceLeft} m`;
   },
   onFinish(time) {
@@ -156,15 +162,24 @@ window.addEventListener('keydown', (e) => {
   else if (state === 'paused') actions.resume();
 });
 
+// Controles táctiles: sin menú de copiar ni selección de texto
+for (const type of ['contextmenu', 'selectstart', 'dragstart']) {
+  document.addEventListener(type, (e) => e.preventDefault());
+}
 document.querySelectorAll('[data-control]').forEach((btn) => {
-  const name = btn.dataset.control;
+  const set = (on) => {
+    btn.classList.toggle('is-down', on);
+    game.setControl(btn.dataset.control, on);
+  };
   btn.addEventListener('pointerdown', (e) => {
     e.preventDefault();
-    game.setControl(name, true);
+    btn.setPointerCapture(e.pointerId); // no se suelta si el dedo se mueve un poco
+    set(true);
   });
-  for (const type of ['pointerup', 'pointerleave', 'pointercancel']) {
-    btn.addEventListener(type, () => game.setControl(name, false));
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    btn.addEventListener(type, () => set(false));
   }
+  btn.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
 });
 
 show('menu');
