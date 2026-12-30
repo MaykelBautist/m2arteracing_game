@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { createRallyCar, createSpectator, createObstacleMesh } from './models.js';
 import { loadSettings, createSettingsUI } from './settings.js';
+import { createEffects } from './effects.js';
 
 const STAGE_LENGTH = 1400; // metros del tramo
 const DENSITY = { normal: 8, dificil: 10 };
@@ -56,7 +57,8 @@ export function initGame(container, callbacks = {}) {
 
   const sun = new THREE.DirectionalLight(0xfffbeb, 1.5);
   sun.position.set(18, 26, 14);
-  scene.add(new THREE.AmbientLight(0xfde68a, 0.7), sun);
+  const ambient = new THREE.AmbientLight(0xfde68a, 0.7);
+  scene.add(ambient, sun);
 
   const std = (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.95 });
 
@@ -184,11 +186,14 @@ export function initGame(container, callbacks = {}) {
   };
   window.addEventListener('resize', handleResize);
 
+  const fx = createEffects({ renderer, scene, sun, ambient, ground, roadMat, car: rallyCar.root, obstacles, spectators });
+
   function applySettings() {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, settings.quality));
     handleResize();
     spectators.forEach((p) => (p.visible = Boolean(settings.crowd)));
     rallyCar.setColor(settings.color);
+    fx.apply(settings.quality);
   }
   applySettings();
   createSettingsUI(settings, {
@@ -340,6 +345,7 @@ export function initGame(container, callbacks = {}) {
     }
 
     updateWorld(distance, time);
+    fx.update(dt, speed, distance);
 
     shakeTime = Math.max(0, shakeTime - dt);
     const sx = shakeTime > 0 ? (Math.random() - 0.5) * 0.5 : 0;
