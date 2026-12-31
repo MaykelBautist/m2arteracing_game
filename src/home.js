@@ -6,7 +6,7 @@ const img = (src, alt, cls) =>
 
 const track = (num, name, text, active) => `
   <div class="flex items-center gap-4 rounded-lg border bg-white p-4 ${active ? 'border-2 border-light-primary' : 'border-light-outline-variant opacity-60'}">
-    ${active ? img('/img/tramo1.jpg', name, 'size-24 shrink-0 rounded-md') : '<div class="grid size-24 shrink-0 place-items-center rounded-md bg-light-surface-container text-2xl">🔒</div>'}
+    ${active ? img('/img/tramo1.png', name, 'size-24 shrink-0 rounded-md') : '<div class="grid size-24 shrink-0 place-items-center rounded-md bg-light-surface-container text-2xl">🔒</div>'}
     <div>
       <p class="${mono} ${active ? 'text-light-primary' : ''}">${num}</p>
       <p class="text-title-md">${name}</p>

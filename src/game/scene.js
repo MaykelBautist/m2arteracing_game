@@ -1,10 +1,20 @@
 import * as THREE from 'three';
-import { createRallyCar, createSpectator, createObstacleMesh } from './models.js';
+import {
+  createRallyCar,
+  createRallyCarAsync,
+  loadPolyPizzaPack,
+  createSpectator,
+  createObstacleMesh,
+} from './models.js';
 import { loadSettings, createSettingsUI } from './settings.js';
 import { createEffects } from './effects.js';
+import { createRallyAudio } from './audio.js';
 
 const STAGE_LENGTH = 1400; // metros del tramo
 const DENSITY = { normal: 8, dificil: 10 };
+const CAR_GLB_URL = '/models/coche.glb'; // ajusta al nombre exacto en public/models/
+const TREE_URLS = ['/models/arbol1.glb', '/models/arbol2.glb']; // ajusta a tus nombres exactos
+const BUILDING_URLS = ['/models/building1.glb', '/models/building2.glb'];
 
 function getRoadCurve(d) {
   return Math.sin(d * 0.0085) * 2.1 + Math.sin(d * 0.021) * 1.45 + Math.cos(d * 0.0042) * 1.25;
@@ -42,6 +52,8 @@ function createArch(color) {
 }
 
 export function initGame(container, callbacks = {}) {
+  const audio = createRallyAudio();
+
   const { onHudUpdate, onPaceNote, onFinish, onCountdown } = callbacks;
   const settings = loadSettings();
 
@@ -80,6 +92,8 @@ export function initGame(container, callbacks = {}) {
   const SEG_LEN = 4.6;
   const roadSegments = [];
   const spectators = [];
+  const proceduralTrees = [];
+  const buildingSpots = [];
   const roadGeo = new THREE.BoxGeometry(8.8, 0.2, SEG_LEN + 0.4);
   const stripeGeo = new THREE.BoxGeometry(0.28, 0.05, 2.2);
   const curbGeo = new THREE.BoxGeometry(0.68, 0.16, SEG_LEN + 0.2);
@@ -107,10 +121,42 @@ export function initGame(container, callbacks = {}) {
         spectators.push(person);
       }
       if (i % 3 === 1) {
-        const x = side * (9.8 + (i % 4) * 1.4);
-        add(trunkGeo, trunkMat, x, 1.2);
-        add(crownGeo, crownMat, x, 3.4);
+        const x = side * (13.8 + (i % 4) * 2.1);
+        const treeGroup = new THREE.Group();
+
+        const trunk = new THREE.Mesh(trunkGeo, trunkMat);
+        trunk.position.set(x, 1.2, 0);
+
+        const crown = new THREE.Mesh(crownGeo, crownMat);
+        crown.position.set(x, 3.4, 0);
+
+        treeGroup.add(trunk, crown);
+        seg.add(treeGroup);
+
+        proceduralTrees.push({
+          seg,
+          treeGroup,
+          x,
+          variant: (i + (side > 0 ? 1 : 0)) % 2,
+        });
       }
+    }
+
+    // Un solo edificio por segmento, separado y alternando lado
+    if (i === 4 || i === 16 || i === 28) {
+      const bSide = i === 16 ? -1 : 1;
+      const bx = bSide * 28; // más atrás/afuera de la pista
+      const placeholder = new THREE.Group();
+      placeholder.position.set(bx, -0.25, 0);
+      seg.add(placeholder);
+
+      buildingSpots.push({
+        seg,
+        placeholder,
+        x: bx,
+        side: bSide,
+        variant: 1,
+      });
     }
 
     seg.userData.z = 14 - i * SEG_LEN;
@@ -135,12 +181,72 @@ export function initGame(container, callbacks = {}) {
     obstacles.push(obs);
   }
 
-  const rallyCar = createRallyCar(settings.color);
-  scene.add(rallyCar.root);
+  // Coche inicial procedural + reemplazo asíncrono por .glb de Poly Pizza
+  const carRig = new THREE.Group();
+  scene.add(carRig);
+
+  let rallyCar = createRallyCar(settings.color);
+  carRig.add(rallyCar.root);
+  let disposed = false;
+
+  createRallyCarAsync(settings.color, {
+    url: CAR_GLB_URL,
+    targetHeight: 1.45,
+    rotationY: Math.PI / 2,
+  }).then((glbCar) => {
+    if (disposed || !glbCar || glbCar.root === rallyCar.root) return;
+    const prev = rallyCar;
+    rallyCar = glbCar;
+    carRig.remove(prev.root);
+    prev.dispose?.();
+    carRig.add(rallyCar.root);
+    rallyCar.setColor?.(settings.color);
+    rallyCar.setBraking?.(mode === 'finished');
+  });
+
+  // Árboles de Poly Pizza (reemplaza los conos/troncos en segundo plano)
+  loadPolyPizzaPack({
+    tree1: { url: TREE_URLS[0], targetHeight: 7.8, groundY: 0 },
+    tree2: { url: TREE_URLS[1], targetHeight: 7.2, groundY: 0 },
+  }).then(({ tree1, tree2 }) => {
+    if (disposed) return;
+    const variants = [tree1, tree2].filter(Boolean);
+    if (!variants.length) return;
+
+    for (const item of proceduralTrees) {
+      const template = variants[item.variant % variants.length];
+      const glbTree = template.clone(true);
+      glbTree.position.set(item.x, 3.8, 0);
+      item.seg.remove(item.treeGroup);
+      item.seg.add(glbTree);
+    }
+  });
+
+  // Edificio estable (building2)
+  loadPolyPizzaPack({
+    building2: { url: BUILDING_URLS[1], targetHeight: 15, groundY: -0.25 },
+  }).then(({ building2 }) => {
+    if (disposed || !building2) return;
+
+    buildingSpots.forEach((spot) => {
+      const glbBuilding = building2.clone(true);
+      const box = new THREE.Box3().setFromObject(glbBuilding);
+      if (!box.isEmpty()) {
+        glbBuilding.position.y += -0.25 - box.min.y;
+      }
+
+      glbBuilding.position.x = spot.x;
+      glbBuilding.position.z = 0;
+      glbBuilding.rotation.y = spot.side > 0 ? -Math.PI / 2 : Math.PI / 2;
+
+      spot.seg.remove(spot.placeholder);
+      spot.seg.add(glbBuilding);
+    });
+  });
 
   let mode = 'menu';
-  let paused = false; // ventana de configuración
-  let userPaused = false; // menú de pausa
+  let paused = false;
+  let userPaused = false;
   let countdownTimer = 0;
   let speed = 0;
   let distance = 0;
@@ -160,6 +266,8 @@ export function initGame(container, callbacks = {}) {
     countdownTimer = 2.6;
     speed = distance = elapsedTime = carOffsetX = slipVelocity = shakeTime = 0;
     lastPaceText = '';
+    carRig.position.set(0, 0, 0);
+    carRig.rotation.set(0, 0, 0);
     rallyCar.root.position.set(0, 0, 0);
     rallyCar.root.rotation.set(0, 0, 0);
     rallyCar.setBraking(false);
@@ -172,6 +280,7 @@ export function initGame(container, callbacks = {}) {
 
   const keys = { arrowleft: 'left', a: 'left', arrowright: 'right', d: 'right', arrowup: 'gas', w: 'gas', arrowdown: 'brake', s: 'brake' };
   const onKey = (e) => {
+    audio.unlock();
     const control = keys[e.key.toLowerCase()];
     if (control) controls[control] = e.type === 'keydown';
   };
@@ -186,7 +295,7 @@ export function initGame(container, callbacks = {}) {
   };
   window.addEventListener('resize', handleResize);
 
-  const fx = createEffects({ renderer, scene, sun, ambient, ground, roadMat, car: rallyCar.root, obstacles, spectators });
+  const fx = createEffects({ renderer, scene, sun, ambient, ground, roadMat, car: carRig, obstacles, spectators });
 
   function applySettings() {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, settings.quality));
@@ -242,6 +351,7 @@ export function initGame(container, callbacks = {}) {
   }
 
   function hitObstacle(type) {
+    audio.playCrash(type);
     if (type === 'mud') {
       speed *= 0.78;
       slipVelocity += (Math.random() < 0.5 ? -1 : 1) * 5.5;
@@ -259,6 +369,7 @@ export function initGame(container, callbacks = {}) {
     animationId = requestAnimationFrame(animate);
     if ((paused || userPaused) && (mode === 'racing' || mode === 'countdown')) {
       lastTime = now;
+      audio.update({ active: false, speed: 0, gas: false, brake: false });
       return;
     }
     if (now - lastTime < 1000 / settings.fps - 2) return;
@@ -271,6 +382,7 @@ export function initGame(container, callbacks = {}) {
       updateWorld(4, time);
       camera.position.set(Math.sin(menuAngle) * 6.4, 3.8, Math.cos(menuAngle) * 6.4 + 1.5);
       camera.lookAt(0, 1.1, 0);
+      audio.update({ active: false, speed: 0, gas: false, brake: false });
       renderer.render(scene, camera);
       return;
     }
@@ -299,11 +411,10 @@ export function initGame(container, callbacks = {}) {
       distance += speed * dt;
       moveRoad(speed * dt);
 
-      const car = rallyCar.root;
-      car.position.x = carOffsetX;
-      car.rotation.z = THREE.MathUtils.lerp(car.rotation.z, -steer * 0.12, Math.min(1, dt * 12));
-      car.rotation.y = THREE.MathUtils.lerp(car.rotation.y, -steer * 0.09, Math.min(1, dt * 10));
-      rallyCar.wheels.forEach((w, i) => {
+      carRig.position.x = carOffsetX;
+      carRig.rotation.z = THREE.MathUtils.lerp(carRig.rotation.z, -steer * 0.12, Math.min(1, dt * 12));
+      carRig.rotation.y = THREE.MathUtils.lerp(carRig.rotation.y, -steer * 0.09, Math.min(1, dt * 10));
+      rallyCar.wheels?.forEach((w, i) => {
         w.children[0].rotation.x -= speed * dt * 2.3;
         if (i < 2) w.rotation.y = THREE.MathUtils.lerp(w.rotation.y, -steer * 0.32, Math.min(1, dt * 14));
       });
@@ -362,6 +473,13 @@ export function initGame(container, callbacks = {}) {
       9.4
     );
     camera.lookAt(carOffsetX * 0.45, 0.9, -10);
+
+    audio.update({
+      active: mode === 'racing' && !paused && !userPaused,
+      speed,
+      gas: controls.gas,
+      brake: controls.brake,
+    });
     renderer.render(scene, camera);
   }
 
@@ -378,20 +496,25 @@ export function initGame(container, callbacks = {}) {
       userPaused = false;
       speed = distance = carOffsetX = shakeTime = 0;
       releaseControls();
+      carRig.position.set(0, 0, 0);
+      carRig.rotation.set(0, 0, 0);
       rallyCar.root.position.set(0, 0, 0);
       rallyCar.root.rotation.set(0, 0, 0);
       rallyCar.setBraking(false);
       onCountdown?.('');
     },
     setControl(name, value) {
+      audio.unlock();
       if (name in controls) controls[name] = Boolean(value);
     },
     dispose() {
+      disposed = true;
       cancelAnimationFrame(animationId);
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('keyup', onKey);
       window.removeEventListener('resize', handleResize);
-      rallyCar.dispose();
+      rallyCar.dispose?.();
+      audio.dispose();
       renderer.dispose();
       renderer.domElement.remove();
     },
